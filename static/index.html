@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Compiler — Natural Language → Working App</title>
+    <meta name="description" content="AI-powered compiler that converts natural language descriptions into working web applications through a multi-stage pipeline.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">⚡</div>
+            <div>
+                <h1>AI Compiler</h1>
+                <span>Natural Language → Working App</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="status-dot" id="status-dot" title="System Ready"></div>
+            <span style="font-size:0.75rem;color:var(--text-muted);" id="status-text">Ready</span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- LEFT: Input Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <h2><i class="fas fa-terminal"></i> Input</h2>
+                <span style="font-size:0.7rem;color:var(--text-muted);" id="char-count">0 chars</span>
+            </div>
+            <div class="panel-body">
+                <textarea
+                    class="prompt-area"
+                    id="prompt-input"
+                    placeholder="Describe the application you want to build...&#10;&#10;Example: Build a CRM with login, contacts, dashboard, role-based access, and premium plan with payments. Admins can see analytics."
+                    oninput="updateCharCount()"
+                ></textarea>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="compile-btn" onclick="compilePrompt()">
+                        <i class="fas fa-play"></i> Compile
+                    </button>
+                    <button class="btn btn-accent" id="preview-btn" onclick="openPreview()" style="display:none;">
+                        <i class="fas fa-eye"></i> Preview App
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearAll()">
+                        <i class="fas fa-undo"></i> Clear
+                    </button>
+                </div>
+
+                <!-- Pipeline Visualization -->
+                <div class="pipeline" id="pipeline-viz" style="display:none;">
+                    <div class="pipeline-title">Compilation Pipeline</div>
+                    <div class="pipeline-stages">
+                        <div class="pipeline-stage" id="stage-1">
+                            <div class="stage-indicator">1</div>
+                            <div class="stage-name">Lexer</div>
+                            <div class="pipeline-connector"></div>
+                        </div>
+                        <div class="pipeline-stage" id="stage-2">
+                            <div class="stage-indicator">2</div>
+                            <div class="stage-name">Parser</div>
+                            <div class="pipeline-connector"></div>
+                        </div>
+                        <div class="pipeline-stage" id="stage-3">
+                            <div class="stage-indicator">3</div>
+                            <div class="stage-name">CodeGen</div>
+                            <div class="pipeline-connector"></div>
+                        </div>
+                        <div class="pipeline-stage" id="stage-4">
+                            <div class="stage-indicator">4</div>
+                            <div class="stage-name">Linker</div>
+                            <div class="pipeline-connector"></div>
+                        </div>
+                        <div class="pipeline-stage" id="stage-5">
+                            <div class="stage-indicator">5</div>
+                            <div class="stage-name">Optimizer</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics Cards -->
+                <div class="metrics-grid" id="metrics-grid" style="display:none;">
+                    <div class="metric-card">
+                        <div class="metric-label">Latency</div>
+                        <div class="metric-value" id="metric-latency">—</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Tokens</div>
+                        <div class="metric-value" id="metric-tokens">—</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Cost</div>
+                        <div class="metric-value" id="metric-cost">—</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Retries</div>
+                        <div class="metric-value" id="metric-retries">—</div>
+                    </div>
+                </div>
+
+                <!-- Example Prompts -->
+                <div class="examples">
+                    <div class="examples-title">Quick Examples</div>
+                    <div class="example-chips">
+                        <span class="example-chip" onclick="useExample('crm')">CRM System</span>
+                        <span class="example-chip" onclick="useExample('ecommerce')">E-Commerce</span>
+                        <span class="example-chip" onclick="useExample('lms')">Learning Platform</span>
+                        <span class="example-chip" onclick="useExample('helpdesk')">Helpdesk</span>
+                        <span class="example-chip" onclick="useExample('blog')">Blog CMS</span>
+                        <span class="example-chip" onclick="useExample('todo')">Todo App</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Output Panel -->
+        <div class="panel" style="position:relative;">
+            <div class="panel-header">
+                <h2><i class="fas fa-code"></i> Output</h2>
+                <button class="btn btn-sm btn-secondary" onclick="copyOutput()" id="copy-btn" style="display:none;">
+                    <i class="fas fa-copy"></i> Copy JSON
+                </button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs" id="output-tabs">
+                <button class="tab active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+                <button class="tab" data-tab="intent" onclick="switchTab('intent')">Intent</button>
+                <button class="tab" data-tab="architecture" onclick="switchTab('architecture')">Architecture</button>
+                <button class="tab" data-tab="db" onclick="switchTab('db')">DB Schema</button>
+                <button class="tab" data-tab="api" onclick="switchTab('api')">API Schema</button>
+                <button class="tab" data-tab="ui" onclick="switchTab('ui')">UI Schema</button>
+                <button class="tab" data-tab="auth" onclick="switchTab('auth')">Auth Schema</button>
+                <button class="tab" data-tab="full" onclick="switchTab('full')">Full Config</button>
+                <button class="tab" data-tab="preview" onclick="switchTab('preview')">Preview</button>
+            </div>
+
+            <div class="panel-body" id="output-body">
+                <!-- Overview Tab -->
+                <div class="tab-content active" id="tab-overview">
+                    <div class="empty-state" id="empty-state">
+                        <i class="fas fa-rocket"></i>
+                        <p>Enter a prompt and click <strong>Compile</strong> to generate your application config.</p>
+                        <p style="font-size:0.8rem;margin-top:0.5rem;color:var(--text-muted);">
+                            The compiler will run through 5 stages: Lexer → Parser → CodeGen → Linker → Optimizer
+                        </p>
+                    </div>
+                    <div id="overview-content" style="display:none;"></div>
+                </div>
+
+                <!-- JSON Tabs -->
+                <div class="tab-content" id="tab-intent" style="display:none;">
+                    <div class="json-viewer" id="json-intent">Waiting for compilation...</div>
+                </div>
+                <div class="tab-content" id="tab-architecture" style="display:none;">
+                    <div class="json-viewer" id="json-architecture">Waiting for compilation...</div>
+                </div>
+                <div class="tab-content" id="tab-db" style="display:none;">
+                    <div class="json-viewer" id="json-db">Waiting for compilation...</div>
+                </div>
+                <div class="tab-content" id="tab-api" style="display:none;">
+                    <div class="json-viewer" id="json-api">Waiting for compilation...</div>
+                </div>
+                <div class="tab-content" id="tab-ui" style="display:none;">
+                    <div class="json-viewer" id="json-ui">Waiting for compilation...</div>
+                </div>
+                <div class="tab-content" id="tab-auth" style="display:none;">
+                    <div class="json-viewer" id="json-auth">Waiting for compilation...</div>
+                </div>
+                <div class="tab-content" id="tab-full" style="display:none;">
+                    <div class="json-viewer" id="json-full">Waiting for compilation...</div>
+                </div>
+
+                <!-- Preview Tab -->
+                <div class="tab-content" id="tab-preview" style="display:none;">
+                    <div id="preview-container">
+                        <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:0.75rem;">
+                            <i class="fas fa-info-circle"></i> The generated app runs in an iframe below.
+                            Register an account in the preview to explore it.
+                        </p>
+                        <iframe id="preview-frame" class="preview-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Overlay -->
+            <div class="loading-overlay" id="loading-overlay" style="display:none;">
+                <div class="spinner"></div>
+                <div class="loading-text" id="loading-text">Compiling...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

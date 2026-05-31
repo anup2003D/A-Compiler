@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+groq
+pydantic
+python-dotenv
+jinja2
